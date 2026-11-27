@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "native-hw",
-    "slug": "native-hw",
+    "name": "euro-protocol",
+    "slug": "euro-protocol",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "nativehw",
+    "scheme": "europrotocol",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"
