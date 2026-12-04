@@ -1,4 +1,5 @@
-import { Button, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Alert, Button, Platform, StyleSheet, Text, View } from "react-native";
 
 export const questions: string[] = [
   "Ти, як правило, завжди буваєш всім задоволений?",
@@ -58,8 +59,63 @@ export const questions: string[] = [
   "Тобі іноді здається, що важко отримати справжнє задоволення від компанії?",
 ];
 
-export default function Index() {
+const TEMPERAMENTS = {
+  sanguine: {
+    name: "Сангвінік",
+    desc: "Стабільна особистість, соціальний, спрямований до зовнішнього світу, товариська, часом балакуча, безтурботна, весела, любить лідерство, має багато друзів, життєрадісна.",
+  },
+  phlegmatic: {
+    name: "Флегматик",
+    desc: "Стабільна особистість, повільна, спокійна, пасивна, незворушна, обережна, замислена, мирна, стримана, надійна, спокійна у взаєминах, здатна витримати тривалі негаразди без зривів здоров’я і настрою.",
+  },
+  choleric: {
+    name: "Холерик",
+    desc: "Нестабільна особистість, збудлива, нестримана, агресивна, імпульсивна, оптимістична, активна, але працездатність і настрій нестабільні, циклічні.",
+  },
+  melancholic: {
+    name: "Меланхолік",
+    desc: "Нестабільна особистість, тривожна, песимістична, зовні стримана, але в душі надзвичайно емоційна, чутлива, переймається й переживає, схильна до тривоги, депресій, смутку.",
+  },
+};
 
+export default function Index() {
+  const [result, setResult] = useState<{ name: string; desc: string } | null>(null);
+
+  const getResult = (score: number) => {
+    if (score <= 13) return TEMPERAMENTS.sanguine;
+    if (score <= 27) return TEMPERAMENTS.phlegmatic;
+    if (score <= 40) return TEMPERAMENTS.choleric;
+    return TEMPERAMENTS.melancholic;
+  };
+
+  const askQuestion = (index: number, score: number) => {
+    if (index >= questions.length) {
+      const res = getResult(score);
+      setResult(res);
+      if (Platform.OS === "web") {
+        window.alert(`Ваш темперамент: ${res.name}\n\n${res.desc}`);
+      } else {
+        Alert.alert(`Ваш темперамент: ${res.name}`, res.desc);
+      }
+      return;
+    }
+
+    const title = `Питання ${index + 1} з ${questions.length}`;
+    if (Platform.OS === "web") {
+      const yes = window.confirm(`${title}\n\n${questions[index]}\n\nOK — Так (+), Скасувати — Ні (-)`);
+      askQuestion(index + 1, score + (yes ? 1 : 0));
+    } else {
+      Alert.alert(title, questions[index], [
+        { text: "Ні (-)", onPress: () => askQuestion(index + 1, score) },
+        { text: "Так (+)", onPress: () => askQuestion(index + 1, score + 1) },
+      ]);
+    }
+  };
+
+  const startTest = () => {
+    setResult(null);
+    askQuestion(0, 0);
+  };
 
   return (
     <View style={styles.container}>
@@ -91,9 +147,16 @@ export default function Index() {
           - ». Відповідайте на питання швидко, не роздумуючи, так як важлива
           перша реакція ».
         </Text>
+
+        {result && (
+          <View style={styles.result}>
+            <Text style={styles.title}>Ваш темперамент: {result.name}</Text>
+            <Text>{result.desc}</Text>
+          </View>
+        )}
       </View>
 
-      <Button title="Start test" />
+      <Button title={result ? "Пройти ще раз" : "Старт"} onPress={startTest} />
     </View>
   );
 }
@@ -103,10 +166,21 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    padding: 20,
   },
 
   bold: {
     fontWeight: "bold",
+  },
+
+  title: {
+    fontSize: 20,
+    fontWeight: "bold",
+  },
+
+  result: {
+    marginTop: 10,
+    gap: 6,
   },
 
   main_desc: {
