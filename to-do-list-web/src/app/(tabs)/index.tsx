@@ -10,8 +10,8 @@ import {
 import { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { useDispatch } from "react-redux";
-import { useAppSelector } from "./redux/hooks";
-import { selectCount, setValue } from "./redux/slices/menuSlice";
+import { useAppSelector } from "../redux/hooks";
+import { selectCount, setValue } from "../redux/slices/menuSlice";
 
 type Priority = "low" | "medium" | "high";
 type Status = "to-do" | "done";
