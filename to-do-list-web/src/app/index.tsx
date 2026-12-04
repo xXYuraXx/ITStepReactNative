@@ -1,88 +1,81 @@
-import { Text, View, StyleSheet, Pressable, Button } from "react-native";
+import { Text, View, StyleSheet, Pressable, FlatList, ActivityIndicator } from "react-native";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppSelector } from "./redux/hooks";
 import { selectCount, setValue } from "./redux/slices/menuSlice";
 
-enum TaskState {
-  InProgress = "IN_PROGRESS",
-  Done = "DONE",
+interface TodoItem {
+  id: number;
+  todo: string;
+  completed: boolean;
+  userId: number;
 }
-
-interface TaskItem {
-  id: string;
-  title: string;
-  state: TaskState;
-}
-
-
 
 export default function Index() {
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const dispatch = useDispatch();
   const count = useAppSelector(selectCount);
 
-  const [currentTasks, setCurrentTasks] = useState<TaskItem[]>([
-    { id: crypto.randomUUID(), title: "My task need to do work", state: TaskState.InProgress},
-    { id: crypto.randomUUID(), title: "My second task and more work", state: TaskState.InProgress},
-    { id: crypto.randomUUID(), title: "My 3 task and more work", state: TaskState.InProgress},
-    { id: crypto.randomUUID(), title: "My fouuuurr task and more work", state: TaskState.InProgress},
-  ]);
-
-  const toggleTask = (id: string) => {
-    const nextIds = selectedIds.includes(id)
-      ? selectedIds.filter(x => x !== id)
-      : [...selectedIds, id];
-
-    setSelectedIds(nextIds);
-    updateTaskCount(currentTasks.length - nextIds.length);
-  };
-
-  const removeTask = (id: string) => {
-    const newTasks = currentTasks.filter(x => x.id !== id);
-    if (selectedIds.includes(id)) {
-      updateTaskCount(newTasks.length - (selectedIds.length - 1));
-    } else {
-      updateTaskCount(newTasks.length - selectedIds.length);
-    }
-    setSelectedIds(prev => prev.filter(x => x !== id));
-    setCurrentTasks(newTasks);
-    
-  }
-
-  const updateTaskCount = (count: number | undefined = undefined) => {
-    if (count === undefined) {
-      dispatch(setValue(currentTasks.length - selectedIds.length));
-    } else {
-      dispatch(setValue(count));
-    }
-  }
+  const [todos, setTodos] = useState<TodoItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    updateTaskCount();
-  }, [])
+    fetch("https://dummyjson.com/todos")
+      .then((res) => res.json())
+      .then((data) => {
+        const list: TodoItem[] = data.todos || [];
+        setTodos(list);
+        dispatch(setValue(list.filter((item) => !item.completed).length));
+      })
+      .finally(() => setLoading(false));
+  }, [dispatch]);
+
+  const toggleTask = (id: number) => {
+    const updated = todos.map((item) =>
+      item.id === id ? { ...item, completed: !item.completed } : item
+    );
+    setTodos(updated);
+    dispatch(setValue(updated.filter((item) => !item.completed).length));
+  };
+
+  const today = new Date().toLocaleDateString("uk-UA", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
   return (
     <View style={styles.container}>
-      <View>
-        {currentTasks.map((x) => {
-          const id = x.id;
-          const isDone = selectedIds.includes(id);
-          
-          return (
-            <View key={id} style={styles.row}>
-              <Pressable style={{width: 300}} onPress={() => toggleTask(id)}>
-                <Text style={isDone ? {textDecorationLine: "line-through"} : {}}>{x.title}</Text>
-              </Pressable>
-              <Text style={isDone ? styles.task_done : styles.task_in_progress}>
-                {isDone ? "Done" : "In progress"}
+      <Text style={styles.title}>Список завдань</Text>
+      <Text style={styles.date}>{today}</Text>
+
+      {loading ? (
+        <ActivityIndicator size="large" color="#4A90E2" style={styles.loader} />
+      ) : (
+        <FlatList
+          data={todos}
+          keyExtractor={(item) => item.id.toString()}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => (
+            <Pressable style={styles.card} onPress={() => toggleTask(item.id)}>
+              <View style={styles.left}>
+                <View style={[styles.circle, item.completed && styles.circleDone]}>
+                  {item.completed && <Text style={styles.check}>✓</Text>}
+                </View>
+                <Text style={[styles.todoText, item.completed && styles.todoDone]}>
+                  {item.todo}
+                </Text>
+              </View>
+              <Text style={styles.status}>
+                {item.completed ? "Виконано" : "В процесі"}
               </Text>
-              <Button onPress={() => removeTask(id)} title="Видалити" />
-            </View>
-          )
-        })}
+            </Pressable>
+          )}
+        />
+      )}
+
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>Невиконаних завдань: {count}</Text>
       </View>
-      <Text>Uncompleted tasks: {count}</Text>
     </View>
   );
 }
@@ -90,33 +83,88 @@ export default function Index() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#F5F7FA",
+    paddingTop: 40,
+    paddingHorizontal: 16,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "bold",
+    textAlign: "center",
+    color: "#222",
+  },
+  date: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#444",
+    marginTop: 16,
+    marginBottom: 12,
+  },
+  loader: {
+    marginTop: 40,
+  },
+  list: {
+    paddingBottom: 20,
+    gap: 10,
+  },
+  card: {
+    backgroundColor: "#FFF",
+    borderRadius: 8,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  left: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+    gap: 10,
+    marginRight: 8,
+  },
+  circle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: "#CCC",
     alignItems: "center",
     justifyContent: "center",
   },
-
-  row: {
-    flexDirection: "row",
+  circleDone: {
+    backgroundColor: "#4ECDC4",
+    borderColor: "#4ECDC4",
+  },
+  check: {
+    color: "#FFF",
+    fontSize: 13,
+    fontWeight: "bold",
+  },
+  todoText: {
+    fontSize: 14,
+    color: "#222",
+    flex: 1,
+  },
+  todoDone: {
+    textDecorationLine: "line-through",
+    color: "#888",
+  },
+  status: {
+    fontSize: 12,
+    color: "#777",
+  },
+  footer: {
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#E5E7EB",
     alignItems: "center",
-    gap: 8,
   },
-
-  task_done: {
-    padding: 5,
-    color: "black",
-    backgroundColor: "lime",
-    borderRadius: 5,
-    width: 80,
-    textAlign: "center",
+  footerText: {
+    fontSize: 14,
+    color: "#555",
   },
-
-  task_in_progress: {
-    padding: 5,
-    color: "black",
-    backgroundColor: "yellow",
-    borderRadius: 5,
-    width: 80,
-    textAlign: "center",
-  },
-
-  
 });
