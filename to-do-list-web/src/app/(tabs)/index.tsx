@@ -8,6 +8,7 @@ import {
   TextInput,
 } from "react-native";
 import { useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useForm, Controller } from "react-hook-form";
 import { useDispatch } from "react-redux";
 import { useAppSelector } from "../redux/hooks";
@@ -39,6 +40,7 @@ const PRIORITY_LABELS: Record<Priority, string> = {
 };
 
 const PRIORITIES: Priority[] = ["low", "medium", "high"];
+const STORAGE_KEY = "todos";
 
 export default function Index() {
   const dispatch = useDispatch();
@@ -61,18 +63,41 @@ export default function Index() {
   });
 
   useEffect(() => {
-    fetch("https://dummyjson.com/todos")
-      .then((res) => res.json())
-      .then((data) => {
+    const loadTodos = async () => {
+      try {
+        const saved = await AsyncStorage.getItem(STORAGE_KEY);
+        if (saved !== null) {
+          const list: TodoItem[] = JSON.parse(saved);
+          setTodos(list);
+          dispatch(setValue(list.filter((item) => !item.completed).length));
+          return;
+        }
+
+        const res = await fetch("https://dummyjson.com/todos");
+        const data = await res.json();
         const list: TodoItem[] = (data.todos || []).map((item: TodoItem) => ({
           ...item,
           status: item.completed ? "done" : "to-do",
         }));
         setTodos(list);
         dispatch(setValue(list.filter((item) => !item.completed).length));
-      })
-      .finally(() => setLoading(false));
+      } catch (e) {
+        console.error("Помилка завантаження завдань:", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadTodos();
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!loading) {
+      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(todos)).catch((e) =>
+        console.error("Помилка збереження завдань:", e)
+      );
+    }
+  }, [todos, loading]);
 
   const onSubmit = (data: TaskFormData) => {
     const newTask: TodoItem = {
