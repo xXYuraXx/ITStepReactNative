@@ -5,8 +5,8 @@ export default function HomeScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>ЕЛЕКТРОННИЙ ЄВРОПРОТОКОЛ</Text>
-      <Button title="ОФОРМИТИ" onPress={() => router.push('/conditions')} />
-      <Text style={styles.link}>Повна версія системи</Text>
+      <Text style={styles.subtitle}>Оформлення повідомлення про ДТП</Text>
+      <Button title="ОФОРМИТИ ПРОТОКОЛ" onPress={() => router.push('/conditions')} />
       <Text style={styles.footer}>МТСБУ</Text>
     </View>
   );
@@ -25,11 +25,10 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'center',
   },
-  icon: {
-    fontSize: 60,
-  },
-  link: {
-    textDecorationLine: 'underline',
+  subtitle: {
+    fontSize: 15,
+    color: 'gray',
+    textAlign: 'center',
   },
   footer: {
     marginTop: 30,
